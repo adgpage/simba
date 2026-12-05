@@ -1,0 +1,10 @@
+PWA SIMBA - LANGKAH SINGKAT (GITHUB PAGES)
+1. Buka config.js:
+   - url   : ganti URL_EXEC_ANDA dengan URL /exec aplikasi SIMBA
+   - banner: ganti dengan angka yang dulu Anda pakai (header terpotong / banner Google masih terlihat)
+2. Apps Script SIMBA: doGet BARU (pembungkus + doGetAsli_) harus tetap terpasang, lalu deploy versi baru
+   (Deploy > Manage deployments > pensil > New version). Execute as = Me, Who has access = Anyone.
+3. GitHub: buat repositori Public (mis. simba) > Add file > Upload files > seret ISI folder ini
+   (index.html harus langsung di akar repositori) > Commit changes.
+4. Settings > Pages > Deploy from a branch > main / (root) > Save.
+5. Buka https://username.github.io/simba/ lalu instal. Hapus aplikasi lama (alamat workers.dev) lebih dulu.

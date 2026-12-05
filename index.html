@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>SIMBA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5ed7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SIMBA">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    --banner: 45px;               /* tinggi banner Google yang dipotong (0 = tampilkan banner) */
+    --bg1: #e9f6ff; --bg2: #ffffff;
+    --ink: #0a2540; --muted: #5b7089; --brand: #0b5ed7; --brand2: #2fc3f8; --track: #d9e8f7;
+    --glow: rgba(47,195,248,.35); --shadow: rgba(11,94,215,.35); --btn-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg1: #0f2a52; --bg2: #07142b; --ink: #eaf4ff; --muted: #8fa8c4; --track: #1c3a63; }
+  }
+  :root[data-tema="gelap"]  { --bg1:#0f2a52; --bg2:#07142b; --ink:#eaf4ff; --muted:#8fa8c4; --track:#1c3a63; }
+  :root[data-tema="terang"] { --bg1:#e9f6ff; --bg2:#ffffff; --ink:#0a2540; --muted:#5b7089; --track:#d9e8f7; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background: var(--bg2); }
+  #wrap { position:fixed; inset:0; overflow:hidden; }
+  iframe { position:absolute; top:calc(-1 * var(--banner)); left:0; width:100%;
+           height:calc(100% + var(--banner)); border:0; }
+
+  /* ===== Layar pembuka ===== */
+  #splash {
+    position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px 24px calc(24px + env(safe-area-inset-bottom));
+    background: radial-gradient(120% 80% at 50% 20%, var(--bg1) 0%, var(--bg2) 65%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  #splash.hide { opacity:0; transform:scale(1.03); pointer-events:none; }
+
+  .logo-box { position:relative; width:var(--box-w,132px); height:var(--box-h,132px); display:grid; place-items:center; margin-bottom:22px; }
+  .logo-box::before, .logo-box::after {
+    content:""; position:absolute; inset:0; border-radius:50%;
+    background: radial-gradient(circle, var(--glow), transparent 70%);
+    animation: pulse 2.4s ease-out infinite;
+  }
+  .logo-box::after { animation-delay: 1.2s; }
+  .logo-box img { position:relative; width:var(--logo-w,104px); height:var(--logo-h,104px); object-fit:contain;
+    filter: drop-shadow(0 10px 18px var(--logo-shadow, var(--shadow))); animation: float 3s ease-in-out infinite; }
+
+  h1 { margin:0; max-width:92vw; text-align:center; font-size:clamp(22px,7vw,30px); letter-spacing:.14em; line-height:1.2; font-weight:800;
+       background:linear-gradient(90deg,var(--brand),var(--brand2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { margin:6px 0 26px; font-size:14px; color:var(--muted); }
+
+  .bar { width:min(240px,70vw); height:5px; border-radius:99px; background:var(--track); overflow:hidden; }
+  .bar i { display:block; height:100%; width:40%; border-radius:99px;
+           background:linear-gradient(90deg,var(--brand),var(--brand2)); animation: slide 1.3s ease-in-out infinite; }
+  #splash.done .bar i { animation:none; width:100%; transition:width .3s; }
+
+  #status { margin:16px 0 18px; min-height:20px; font-size:14px; font-weight:600; color:var(--brand); text-align:center; }
+  #splash.warn #status { color:#d97706; }
+
+  .steps { list-style:none; margin:0; padding:0; display:grid; gap:10px; width:min(260px,80vw); }
+  .steps li { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); transition:color .3s; }
+  .steps .dot { width:18px; height:18px; border-radius:50%; border:2px solid var(--track); display:grid; place-items:center; flex:none; transition:.3s; }
+  .steps li.active { color:var(--ink); font-weight:600; }
+  .steps li.active .dot { border-color:var(--brand); border-top-color:transparent; animation: spin .8s linear infinite; }
+  .steps li.ok { color:var(--ink); }
+  .steps li.ok .dot { background:var(--brand); border-color:var(--brand); }
+  .steps li.ok .dot::after { content:""; width:4px; height:8px; border:solid var(--btn-text); border-width:0 2px 2px 0; transform:rotate(45deg) translate(-1px,-1px); }
+
+  #slow { display:none; margin-top:22px; text-align:center; font-size:13px; color:var(--muted); max-width:300px; line-height:1.5; }
+  #splash.warn #slow { display:block; }
+  #retry { margin-top:12px; padding:10px 22px; border:0; border-radius:99px; font:inherit; font-weight:600; color:var(--btn-text); cursor:pointer;
+           background:linear-gradient(90deg,var(--brand),var(--brand2)); box-shadow:0 6px 16px var(--shadow); }
+  #retry:active { transform:scale(.97); }
+
+  .foot { position:absolute; bottom:calc(18px + env(safe-area-inset-bottom)); font-size:12px; color:var(--muted); opacity:.8; text-align:center; }
+
+  @keyframes pulse { 0%{transform:scale(.6);opacity:.9} 100%{transform:scale(1.35);opacity:0} }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  @keyframes slide { 0%{transform:translateX(-110%)} 100%{transform:translateX(260%)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration:0.01ms !important; animation-iteration-count:1 !important; } }
+</style>
+<script src="config.js"></script>
+<script>
+  // Ikon instal berbeda untuk PC dan HP (opsional): isi manifestPc di config.js
+  (function () {
+    var c = window.APP_CONFIG; if (!c || !c.manifestPc) return;
+    var ua = navigator.userAgent || "";
+    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var l = document.querySelector('link[rel="manifest"]');
+    if (l && !mobile) l.setAttribute("href", c.manifestPc);
+  })();
+</script>
+</head>
+<body>
+
+<div id="splash" role="status" aria-live="polite">
+  <div class="logo-box"><img id="logoImg" src="icons/icon-512.png" alt="Logo aplikasi"></div>
+  <h1 id="appName">SIMBA</h1>
+  <p class="sub" id="appSub">Menyiapkan aplikasi Anda</p>
+  <div class="bar"><i></i></div>
+  <div id="status">Menghubungkan ke server…</div>
+  <ul class="steps">
+    <li id="s0" class="active"><span class="dot"></span>Menghubungkan ke server</li>
+    <li id="s1"><span class="dot"></span>Memuat aplikasi</li>
+    <li id="s2"><span class="dot"></span>Menyiapkan tampilan</li>
+  </ul>
+  <div id="slow">
+    <span id="slowText">Koneksi terasa lambat. Pemuatan pertama kali atau setelah lama tidak dipakai bisa memakan waktu lebih lama. Jika HP memakai banyak akun Google, coba buka lewat tab Incognito.</span><br>
+    <button id="retry" type="button">Muat ulang</button>
+  </div>
+  <div class="foot">Pastikan koneksi internet aktif</div>
+</div>
+
+<div id="wrap"></div>
+
+<script>
+  // Semua pengaturan ada di config.js (jangan ubah di sini)
+  var CFG = window.APP_CONFIG || APP_CONFIG;
+  var APP_URL = CFG.url;
+  // Teruskan parameter dari alamat shell ke aplikasi (mis. ?kode=ABC123 atau ?p=halaman)
+  if (CFG.teruskanParameter !== false && location.search.length > 1) {
+    APP_URL += (APP_URL.indexOf("?") > -1 ? "&" : "?") + location.search.slice(1);
+  }
+  var MIN_SHOW = 1200;
+  var SETTLE = CFG.settle || 4000;
+  var SLOW_AFTER = 12000;
+
+  (function applyConfig() {
+    var root = document.documentElement.style;
+    root.setProperty("--banner", (CFG.banner || 0) + "px");
+    if (CFG.warnaUtama) root.setProperty("--brand", CFG.warnaUtama);
+    if (CFG.warnaAksen) root.setProperty("--brand2", CFG.warnaAksen);
+    if (CFG.logoSplash) document.getElementById("logoImg").setAttribute("src", CFG.logoSplash);
+    if (CFG.tema === "gelap" || CFG.tema === "terang") document.documentElement.setAttribute("data-tema", CFG.tema);
+    if (CFG.cssVars) Object.keys(CFG.cssVars).forEach(function (k) { root.setProperty(k, CFG.cssVars[k]); });
+    document.title = CFG.nama;
+    document.getElementById("appName").textContent = CFG.nama;
+    if (CFG.subjudul) document.getElementById("appSub").textContent = CFG.subjudul;
+    var tc = document.querySelector('meta[name="theme-color"]'); if (tc && CFG.warnaUtama) tc.setAttribute("content", CFG.warnaUtama);
+    var at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute("content", CFG.nama);
+  })();
+
+  var wrap = document.getElementById("wrap");
+  var splash = document.getElementById("splash");
+  var statusEl = document.getElementById("status");
+  var slowText = document.getElementById("slowText");
+  var steps = [0,1,2].map(function (i) { return document.getElementById("s" + i); });
+  var msgs = ["Menghubungkan ke server…", "Memuat aplikasi…", "Menyiapkan tampilan…"];
+  var f = null, t0 = 0, outer = false, finished = false, timers = [];
+
+  function setStep(n) {
+    steps.forEach(function (li, i) { li.className = i < n ? "ok" : (i === n ? "active" : ""); });
+    if (n < 3) statusEl.textContent = msgs[n];
+  }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function mount() {
+    if (f) { f.remove(); }
+    f = document.createElement("iframe");
+    f.setAttribute("allow", "camera; microphone; geolocation; clipboard-write; fullscreen");
+    f.addEventListener("load", onOuterLoad);
+    wrap.appendChild(f);
+    f.src = APP_URL;
+  }
+
+  function start() {
+    finished = false; outer = false; t0 = Date.now(); clearTimers();
+    splash.style.display = "flex";
+    splash.classList.remove("hide", "done", "warn");
+    setStep(0);
+    later(function () { if (!outer && !finished) setStep(1); }, 1500);
+    later(function () { if (!finished) showSlow(); }, SLOW_AFTER);
+    checkOnline();
+    mount();
+  }
+
+  // Bingkai Google selesai dimuat, tetapi isi SIMBA di dalamnya mungkin belum tampil
+  function onOuterLoad() {
+    if (finished || outer) return;
+    outer = true;
+    setStep(2);
+    later(finish, SETTLE);   // cadangan jika tidak ada sinyal "siap"
+  }
+
+  // Sinyal "siap" dari aplikasi (lihat catatan: skrip kecil di Index.html)
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (d && d.simba === "ready") finish();
+  });
+
+  function finish() {
+    if (finished) return;
+    finished = true; clearTimers();
+    setStep(3); statusEl.textContent = "Siap digunakan";
+    splash.classList.remove("warn"); splash.classList.add("done");
+    var wait = Math.max(0, MIN_SHOW - (Date.now() - t0));
+    setTimeout(function () {
+      splash.classList.add("hide");
+      setTimeout(function () { splash.style.display = "none"; }, 500);
+    }, wait + 250);
+  }
+
+  function showSlow() {
+    splash.classList.add("warn");
+    statusEl.textContent = navigator.onLine ? "Masih memuat…" : "Tidak ada koneksi internet";
+  }
+  function checkOnline() {
+    if (!navigator.onLine) {
+      splash.classList.add("warn");
+      statusEl.textContent = "Tidak ada koneksi internet";
+      slowText.textContent = "Periksa Wi-Fi atau data seluler Anda, lalu coba lagi.";
+    } else {
+      slowText.textContent = "Koneksi terasa lambat. Pemuatan pertama kali atau setelah lama tidak dipakai bisa memakan waktu lebih lama. Jika HP memakai banyak akun Google, coba buka lewat tab Incognito.";
+    }
+  }
+
+  window.addEventListener("online", function () { if (!finished) start(); });
+  window.addEventListener("offline", function () { if (!finished) checkOnline(); });
+  document.getElementById("retry").addEventListener("click", start);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  start();
+</script>
+</body>
+</html>
